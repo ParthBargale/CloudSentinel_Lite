@@ -1,0 +1,11 @@
+---
+- name: Install Docker
+  ansible.builtin.dnf: { name: docker, state: present }
+- name: Enable and start Docker
+  ansible.builtin.service: { name: docker, state: started, enabled: true }
+- name: Cap container log size
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: '{"log-opts": {"max-size": "10m", "max-file": "3"}}'
+    mode: "0644"
+  notify: restart docker

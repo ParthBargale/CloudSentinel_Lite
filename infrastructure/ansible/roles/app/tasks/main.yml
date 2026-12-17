@@ -1,0 +1,9 @@
+---
+- name: Make sure the app service is enabled and running
+  ansible.builtin.service: { name: app, state: started, enabled: true }
+- name: Verify the health endpoint
+  ansible.builtin.uri: { url: "http://localhost/health", status_code: 200 }
+  retries: 10
+  delay: 6
+  register: health
+  until: health.status == 200

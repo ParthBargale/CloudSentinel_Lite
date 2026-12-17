@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euxo pipefail
+dnf install -y docker
+systemctl enable --now docker
+
+cat >/usr/local/bin/ecr-login.sh <<'LOGIN'
+#!/bin/bash
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry}
+LOGIN
+chmod +x /usr/local/bin/ecr-login.sh
+
+# systemd keeps retrying until the first image is pushed, and gives the repair engine
+# a stable unit to restart: `systemctl restart app`.
+cat >/etc/systemd/system/app.service <<'UNIT'
+[Unit]
+Description=CloudSentinel Spring Boot API
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+ExecStartPre=-/usr/bin/docker rm -f app
+ExecStartPre=/usr/local/bin/ecr-login.sh
+ExecStartPre=/usr/bin/docker pull ${image}
+ExecStart=/usr/bin/docker run --rm --name app -p 80:8080 \
+  --log-driver awslogs --log-opt awslogs-region=${region} --log-opt awslogs-group=${log_group} \
+  -e CHAOS_ENABLED=true ${image}
+ExecStop=/usr/bin/docker stop app
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now app.service

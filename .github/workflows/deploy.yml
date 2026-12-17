@@ -1,0 +1,44 @@
+name: deploy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["backend/**", "frontend/**"]
+
+permissions:
+  id-token: write # GitHub OIDC -> AWS, no stored access keys
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Push API image to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}
+          docker build -f containers/Dockerfiles/api.Dockerfile -t $IMAGE:${{ github.sha }} -t $IMAGE:latest backend/springboot-api
+          docker push $IMAGE --all-tags
+
+      - name: Roll the app instance onto the new image
+        run: |
+          IDS=$(aws ec2 describe-instances --filters Name=tag:aws:autoscaling:groupName,Values=${{ vars.ASG_NAME }} Name=instance-state-name,Values=running --query 'Reservations[].Instances[].InstanceId' --output text)
+          [ -n "$IDS" ] && aws ssm send-command --document-name AWS-RunShellScript --instance-ids $IDS --parameters 'commands=["systemctl restart app"]' || echo "no running instance"
+
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Build and publish the dashboard
+        working-directory: frontend/react-dashboard
+        run: |
+          npm ci && npm run build
+          aws s3 sync dist s3://${{ vars.DASHBOARD_BUCKET }} --delete --exclude config.json

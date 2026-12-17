@@ -1,0 +1,16 @@
+server:
+  port: 8080
+  shutdown: graceful
+spring:
+  application:
+    name: cloudsentinel-api
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+cloudsentinel:
+  version: ${APP_VERSION:1.0.0}
+  chaos:
+    enabled: ${CHAOS_ENABLED:false}   # failure injection for demos only
+    token: ${CHAOS_TOKEN:}            # optional shared secret (X-Chaos-Token header)

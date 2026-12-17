@@ -1,0 +1,17 @@
+---
+- name: Configure the CloudSentinel app instance
+  hosts: app
+  become: true
+  roles: [docker, app]
+  tasks:
+    - name: Keep the OS patched
+      ansible.builtin.dnf: { name: "*", state: latest, update_only: true }
+    - name: Disable SSH password login
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^#?PasswordAuthentication"
+        line: PasswordAuthentication no
+      notify: restart sshd
+  handlers:
+    - name: restart sshd
+      ansible.builtin.service: { name: sshd, state: restarted }

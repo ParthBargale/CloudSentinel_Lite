@@ -1,0 +1,22 @@
+# Accepted trade-offs for the free-tier lab. Each skip has a reason.
+skip-check:
+  - CKV_AWS_18   # S3 access logging: costs storage, lab only
+  - CKV_AWS_144  # S3 cross-region replication: not needed
+  - CKV_AWS_145  # S3 KMS CMK: SSE-S3 is enough, CMKs bill per key
+  - CKV_AWS_117  # Lambda in VPC: would need NAT/endpoints that bill hourly
+  - CKV_AWS_116  # Lambda DLQ: SQS redrive covers the repair path
+  - CKV_AWS_173  # Lambda env var KMS: no secrets stored
+  - CKV_AWS_272  # Lambda code signing: out of scope
+  - CKV_AWS_338  # CloudWatch log retention of 1 year: 7 days saves cost
+  - CKV_AWS_158  # CloudWatch log KMS: costs per key
+  - CKV_AWS_53   # Dashboard bucket is a public static site by design
+  - CKV_AWS_54
+  - CKV_AWS_55
+  - CKV_AWS_56
+  - CKV_AWS_57
+  - CKV2_AWS_6
+  - CKV_AWS_126  # Detailed monitoring: bills per instance
+  - CKV_AWS_135  # EBS-optimized: not supported on every free type
+  - CKV_AWS_50   # Lambda X-Ray: optional
+  - CKV_AWS_115  # Lambda concurrency limit: optional
+  - CKV_AWS_309  # Function URL with auth NONE is intentional (read-only API)

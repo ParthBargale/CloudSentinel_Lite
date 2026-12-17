@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+__pycache__/
+.pytest_cache/
+.terraform/
+.build/
+*.tfstate*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+hosts.ini
+.env
